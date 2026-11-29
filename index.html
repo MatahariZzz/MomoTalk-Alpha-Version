@@ -399,6 +399,90 @@ body.dark .setup-guide-box code{background:#241d15;border-color:#4d3b24;color:#f
 body.dark .cooldown-card{background:rgba(255,143,177,.1);border-color:rgba(255,143,177,.32)}
 body.dark .cooldown-card strong{color:#ff8fb1}
 
+
+/* Character Expression PNG Stickers */
+@keyframes exprPopIn {
+  0% { opacity: 0; transform: translateY(8px) scale(0.88); }
+  100% { opacity: 1; transform: translateY(0) scale(1); }
+}
+.expr-png-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 9px;
+  margin-top: 7px;
+}
+.expr-png-card {
+  position: relative;
+  width: 138px;
+  height: 138px;
+  border-radius: 16px;
+  overflow: hidden;
+  background: linear-gradient(155deg, rgba(255,255,255,0.96), rgba(255,236,243,0.92));
+  border: 1.5px solid rgba(231, 155, 173, 0.42);
+  box-shadow: 0 6px 16px rgba(180, 102, 130, 0.15);
+  cursor: zoom-in;
+  animation: exprPopIn 0.34s cubic-bezier(0.22, 1, 0.36, 1) both;
+  transition: transform 0.18s ease, box-shadow 0.18s ease;
+}
+.expr-png-card:nth-child(2) {
+  animation-delay: 0.16s;
+}
+.expr-png-card:hover {
+  transform: translateY(-2px) scale(1.03);
+  box-shadow: 0 10px 22px rgba(180, 102, 130, 0.24);
+}
+.expr-png-card img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 18%;
+  display: block;
+  user-select: none;
+}
+.expr-badge {
+  position: absolute;
+  right: 6px;
+  bottom: 6px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 700;
+  line-height: 1.35;
+  background: rgba(44, 26, 36, 0.76);
+  color: #fff;
+  backdrop-filter: blur(4px);
+  pointer-events: none;
+}
+.expr-preview-stage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 12px;
+  border-radius: 16px;
+  background: linear-gradient(155deg, rgba(255,244,248,0.9), rgba(248,228,237,0.75));
+  border: 1px solid rgba(226, 156, 176, 0.35);
+}
+.expr-preview-stage img {
+  width: 240px;
+  height: 240px;
+  object-fit: cover;
+  object-position: center 15%;
+  border-radius: 14px;
+}
+body.dark .expr-png-card {
+  background: linear-gradient(155deg, rgba(58, 44, 55, 0.95), rgba(42, 31, 40, 0.95));
+  border-color: rgba(217, 138, 161, 0.32);
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.34);
+}
+body.dark .expr-preview-stage {
+  background: linear-gradient(155deg, rgba(52, 39, 49, 0.95), rgba(37, 28, 36, 0.95));
+  border-color: rgba(217, 138, 161, 0.28);
+}
+@media (max-width: 650px) {
+  .expr-png-card { width: 120px; height: 120px; border-radius: 14px; }
+}
+
 </style>
 </head>
 <body>
@@ -753,6 +837,9 @@ const translations = {
     limitAuthDesc: 'Kamu sudah mencapai batas 150 chat sesi ini bersama persona ini. Riwayat chatmu tetap 100% aman! Cukup tunggu 1 jam dan kuota chat dengan persona ini akan otomatis terbuka kembali (0/150). Sambil menunggu, kamu bebas mengobrol dengan persona lainnya.',
     cooldownRemainingLabel: 'Dapat chat lagi dengan persona ini dalam:',
     cooldownReadyToast: 'Waktu tunggu 1 jam selesai! Kamu bisa lanjut chat lagi sekarang ♡',
+    emo_happy: '✨ Senang', emo_angry: '💢 Marah', emo_surprised: '❗ Terkejut',
+    emo_shy: '💕 Tersipu', emo_sad: '💧 Sedih', emo_smug: '😏 Jahil', emo_sleepy: '💤 Ngantuk',
+    downloadPngBtn: '⬇ Unduh Ekspresi (.png)', exprModalTitle: 'Ekspresi Karakter',
     quotaGuestPrefix: 'Tamu',
     quotaSavedPrefix: '☁',
     syncNowBtn: 'Sinkronkan Akun', syncingToast: 'Menyinkronkan riwayat akun...',
@@ -868,6 +955,9 @@ const translations = {
     limitAuthDesc: 'You reached the 150-chat session limit for this persona. Your chat history stays 100% safe! Simply wait 1 hour and your quota for this persona will automatically reset (0/150). Meanwhile, feel free to chat with any other persona.',
     cooldownRemainingLabel: 'Chat reopens for this persona in:',
     cooldownReadyToast: '1-hour cooldown finished! You can continue chatting now ♡',
+    emo_happy: '✨ Happy', emo_angry: '💢 Angry', emo_surprised: '❗ Surprised',
+    emo_shy: '💕 Flustered', emo_sad: '💧 Sad', emo_smug: '😏 Smug', emo_sleepy: '💤 Sleepy',
+    downloadPngBtn: '⬇ Download Expression (.png)', exprModalTitle: 'Character Expression',
     quotaGuestPrefix: 'Guest',
     quotaSavedPrefix: '☁',
     syncNowBtn: 'Sync Account', syncingToast: 'Syncing account history...',
@@ -2138,9 +2228,21 @@ function updateStatusIndicators() {
 /* ==================== RENDERING ==================== */
 function getInitialMessages(id = current) {
   const loc = personLocale(id);
-  if (loc.initialMessages?.length) return loc.initialMessages;
-  if (loc.greeting) return [{ role: 'assistant', time: t('now'), text: loc.greeting }];
-  return [];
+  const rawList = loc.initialMessages?.length
+    ? loc.initialMessages
+    : loc.greeting
+      ? [{ role: 'assistant', time: t('now'), text: loc.greeting }]
+      : [];
+  // Attach an authentic opening expression PNG on the final initial assistant greeting!
+  return rawList.map((m, idx) => {
+    if (m.role === 'assistant' && idx === rawList.length - 1 && !m.image) {
+      const initEmos = inferEmotionsClient(m.text || '').slice(0, 1);
+      const entry = CHAR_EXPRESSIONS[id];
+      const spIdx = entry?.e?.[initEmos[0]]?.[0] || entry?.e?.happy?.[0] || '0';
+      return Object.assign({}, m, { image: entry ? `expr:${id}:${spIdx}:${initEmos[0]}` : `expr:${id}:custom_0:${initEmos[0]}` });
+    }
+    return m;
+  });
 }
 
 function getPreviewInfo(id) {
@@ -2149,7 +2251,10 @@ function getPreviewInfo(id) {
   const msgs = custom[id] || [];
   if (msgs.length > 0) {
     const last = msgs[msgs.length - 1];
-    const previewText = last.sticker ? `[${t('hooray')}]` : last.image ? `[${t('uploadedImage')}]` : last.text;
+    const isExpr = typeof last.image === 'string' && last.image.startsWith('expr:');
+    const previewText = last.sticker
+      ? `[${t('hooray')}]`
+      : (last.text || (last.image && !isExpr ? `[${t('uploadedImage')}]` : ''));
     return { text: previewText || loc.greeting || '', time: last.time || '' };
   }
   const initList = getInitialMessages(id);
@@ -2221,29 +2326,35 @@ function renderEntry(message) {
       ? `<img class="message-avatar" src="${ch.avatar}" alt="${safe(p.name)}">`
       : `<span class="message-avatar avatar-faux" style="background:linear-gradient(135deg,${ch.color || '#e5adc5'},#9d7ea8)">${safe((ch.initial || p.name?.[0] || '★').slice(0, 2))}</span>`;
 
+  const isExprImage = typeof message.image === 'string' && message.image.startsWith('expr:');
   let body = '';
   if (message.replyTo) {
     body += `<div class="quoted-msg">${safe(message.replyTo)}</div>`;
   }
   if (message.sticker) {
     body += `<img src="${ASSETS.emoji}" alt="${t('hooray')}" style="width:100px;height:100px;object-fit:contain">`;
-  } else if (message.image) {
+  } else if (message.image && !isExprImage) {
     body += `<img src="${safe(message.image)}" alt="${t('uploadedImage')}" loading="lazy" style="max-width:220px;max-height:180px;border-radius:8px;display:block">`;
     if (message.text) body += `<div style="margin-top:6px">${safe(message.text).replace(/\n/g, '<br>')}</div>`;
   } else {
     body += safe(message.text || '').replace(/\n/g, '<br>');
   }
 
+  const exprHtml = isExprImage ? renderExpressionRowHtml(message.image) : '';
+
   const meta = isUser
     ? `<time>${safe(message.time)}</time><strong>${safe(userDisplayName())}</strong>`
     : `<strong>${safe(p.name)}</strong><time>${safe(message.time)}</time>`;
 
-  const replySnippet = message.sticker ? `[${t('hooray')}]` : message.image ? `[${t('uploadedImage')}]` : (message.text || '').slice(0, 90);
+  const replySnippet = message.sticker
+    ? `[${t('hooray')}]`
+    : (message.text ? message.text.slice(0, 90) : (message.image ? `[${t('uploadedImage')}]` : ''));
   return `<div class="message ${isUser ? 'outgoing' : 'incoming'}">
     ${isUser ? '' : avatar}
     <div class="message-body">
       <div class="message-meta">${meta}</div>
       <div class="bubble">${body}</div>
+      ${exprHtml}
       ${isUser ? '' : `<button class="reply-link" data-quote="${safe(`${p.name}: ${replySnippet}`)}">${t('reply')}</button>`}
     </div>
     ${isUser ? avatar : ''}
@@ -2384,6 +2495,214 @@ function setLanguage(nextLang, showToast = true) {
 }
 
 /* ==================== AI GENERATION ==================== */
+
+/* ==================== CHARACTER EXPRESSION PNG ENGINE (145 PERSONAS) ==================== */
+const CHAR_EXPRESSIONS = {"yuka":{"f":"yuuka","e":{"happy":["3","1"],"angry":["5","6"],"surprised":["2","6"],"shy":["4","2"],"sad":["6","99"],"smug":["7","0"],"sleepy":["99","Eye_Close_01"]}},"arona":{"f":"arona","e":{"happy":["3","8"],"angry":["5","9"],"surprised":["4","2"],"shy":["7","4"],"sad":["6","7"],"smug":["0","1"],"sleepy":["99","Eye_Close_01"]}},"hifumi":{"f":"hihumi","e":{"happy":["3","8"],"angry":["5","10"],"surprised":["4","2"],"shy":["6","11"],"sad":["7","9"],"smug":["0","1"],"sleepy":["99","Eye_Close_01"]}},"fuuka":{"f":"fuuka","e":{"happy":["3","8"],"angry":["5","9"],"surprised":["4","2"],"shy":["7","4"],"sad":["6","7"],"smug":["0","1"],"sleepy":["99","Eye_Close_01"]}},"minori":{"f":"minori","e":{"happy":["3","8"],"angry":["5","9"],"surprised":["4","2"],"shy":["7","4"],"sad":["6","7"],"smug":["0","1"],"sleepy":["99","6"]}},"ayane":{"f":"ayane","e":{"happy":["3","6"],"angry":["5","9"],"surprised":["4","2"],"shy":["10","11"],"sad":["7","8"],"smug":["0","1"],"sleepy":["99","Eye_Close_01"]}},"utaha":{"f":"utaha","e":{"happy":["3","0"],"angry":["5","6"],"surprised":["4","2"],"shy":["7","4"],"sad":["6","7"],"smug":["0","1"],"sleepy":["99","Eye_Close_01"]}},"azusa":{"f":"azusa","e":{"happy":["3","8"],"angry":["5","9"],"surprised":["4","2"],"shy":["7","4"],"sad":["6","7"],"smug":["0","1"],"sleepy":["99","Eye_Close_01"]}},"sena":{"f":"sena","e":{"happy":["3","8"],"angry":["5","9"],"surprised":["4","2"],"shy":["7","4"],"sad":["6","7"],"smug":["0","1"],"sleepy":["99","Eye_Close_01"]}},"midori":{"f":"midori","e":{"happy":["3","8"],"angry":["5","6"],"surprised":["4","2"],"shy":["9","7"],"sad":["6","10"],"smug":["0","1"],"sleepy":["99","Eye_Close_01"]}},"momoi":{"f":"momoi","e":{"happy":["3","6"],"angry":["5","2"],"surprised":["4","8"],"shy":["7","6"],"sad":["4","7"],"smug":["0","3"],"sleepy":["99","Eye_Close_01"]}},"mine":{"f":"CH0152","e":{"happy":["3","8"],"angry":["5","9"],"surprised":["4","2"],"shy":["7","4"],"sad":["6","7"],"smug":["0","1"],"sleepy":["99","Eye_Close_01"]}},"pina":{"f":"pina","e":{"happy":["3","8"],"angry":["5","6"],"surprised":["4","2"],"shy":["7","4"],"sad":["6","7"],"smug":["0","1"],"sleepy":["99","Eye_Close_01"]}},"hanae":{"f":"hanae","e":{"happy":["3","0"],"angry":["5","6"],"surprised":["4","2"],"shy":["4","6"],"sad":["6","4"],"smug":["0","1"],"sleepy":["99","Eye_Close_01"]}},"atsuko":{"f":"atsuko","e":{"happy":["S2_3","S2_1"],"angry":["S2_5","0"],"surprised":["S2_4","S2_2"],"shy":["S2_7","S2_3"],"sad":["S2_6","S2_99"],"smug":["S2_1","1"],"sleepy":["S2_99","Eye_Close_S2_01"]}},"marina":{"f":"marina","e":{"happy":["3","8"],"angry":["5","9"],"surprised":["4","2"],"shy":["7","4"],"sad":["6","7"],"smug":["0","1"],"sleepy":["99","Eye_Close_01"]}},"junko":{"f":"zunko","e":{"happy":["3","8"],"angry":["5","9"],"surprised":["4","2"],"shy":["7","4"],"sad":["6","7"],"smug":["0","1"],"sleepy":["99","Eye_Close_01"]}},"miku":{"f":"CH9999","e":{"happy":["3","8"],"angry":["5","9"],"surprised":["4","2"],"shy":["7","4"],"sad":["6","7"],"smug":["0","1"],"sleepy":["99","Eye_Close_01"]}},"hiyori":{"f":"hiyori","e":{"happy":["3","8"],"angry":["5","9"],"surprised":["4","2"],"shy":["7","4"],"sad":["6","7"],"smug":["0","1"],"sleepy":["99","Eye_Close_01"]}},"tsubaki":{"f":"Tsubaki","e":{"happy":["3","8"],"angry":["5","9"],"surprised":["4","2"],"shy":["7","4"],"sad":["6","7"],"smug":["0","1"],"sleepy":["99","Eye_Close_01"]}},"kokona":{"f":"CH0137","e":{"happy":["3","8"],"angry":["5","9"],"surprised":["4","2"],"shy":["7","4"],"sad":["6","7"],"smug":["0","1"],"sleepy":["99","Eye_Close_01"]}},"shun":{"f":"shun","e":{"happy":["3","8"],"angry":["5","9"],"surprised":["4","2"],"shy":["7","4"],"sad":["6","7"],"smug":["0","1"],"sleepy":["99","Eye_Close_01"]}},"ibuki":{"f":"ibuki","e":{"happy":["3","10"],"angry":["5","7"],"surprised":["4","2"],"shy":["8","6"],"sad":["9","6"],"smug":["0","3"],"sleepy":["99","Eye_Close_01"]}},"saori":{"f":"saori","e":{"happy":["3","8"],"angry":["5","9"],"surprised":["4","2"],"shy":["7","4"],"sad":["6","7"],"smug":["0","1"],"sleepy":["99","Eye_Close_01"]}},"akari":{"f":"akari","e":{"happy":["3","8"],"angry":["5","9"],"surprised":["4","6"],"shy":["7","4"],"sad":["6","7"],"smug":["0","1"],"sleepy":["99","Eye_Close_01"]}},"toki":{"f":"CH0187","e":{"happy":["3","0"],"angry":["5","6"],"surprised":["4","2"],"shy":["7","4"],"sad":["6","7"],"smug":["0","1"],"sleepy":["99","Eye_Close_01"]}},"moe":{"f":"moe","e":{"happy":["3","8"],"angry":["5","9"],"surprised":["4","2"],"shy":["7","4"],"sad":["6","7"],"smug":["0","1"],"sleepy":["99","Eye_Close_01"]}},"kotori":{"f":"kotori","e":{"happy":["3","0"],"angry":["5","6"],"surprised":["4","6"],"shy":["4","6"],"sad":["6","4"],"smug":["0","1"],"sleepy":["99","6"]}},"chihiro":{"f":"CH0160","e":{"happy":["3","0"],"angry":["5","6"],"surprised":["4","2"],"shy":["4","6"],"sad":["6","4"],"smug":["0","1"],"sleepy":["99","Eye_Close_01"]}},"sakurako":{"f":"sakurako","e":{"happy":["3","8"],"angry":["5","9"],"surprised":["4","2"],"shy":["7","4"],"sad":["6","7"],"smug":["0","7"],"sleepy":["99","Eye_Close_01"]}},"ui":{"f":"CH0169","e":{"happy":["3","8"],"angry":["5","9"],"surprised":["4","2"],"shy":["7","4"],"sad":["6","7"],"smug":["0","1"],"sleepy":["99","Eye_Close_01"]}},"kayoko":{"f":"kayoko","e":{"happy":["3","0"],"angry":["5","6"],"surprised":["4","2"],"shy":["7","4"],"sad":["6","7"],"smug":["0","1"],"sleepy":["99","Eye_Close_01"]}},"shizuko":{"f":"shizuko","e":{"happy":["3","0"],"angry":["5","6"],"surprised":["4","2"],"shy":["4","6"],"sad":["6","4"],"smug":["0","1"],"sleepy":["99","Eye_Close_01"]}},"chise":{"f":"chise","e":{"happy":["3","6"],"angry":["5","7"],"surprised":["8","2"],"shy":["6","4"],"sad":["7","9"],"smug":["0","1"],"sleepy":["99","6"]}},"eimi":{"f":"eimi","e":{"happy":["3","0"],"angry":["5","6"],"surprised":["4","2"],"shy":["4","6"],"sad":["6","4"],"smug":["0","1"],"sleepy":["99","Eye_Close_01"]}},"haruna":{"f":"haruna","e":{"happy":["3","8"],"angry":["5","9"],"surprised":["4","2"],"shy":["7","4"],"sad":["6","7"],"smug":["0","1"],"sleepy":["99","Eye_Close_01"]}},"serika":{"f":"serika","e":{"happy":["3","1"],"angry":["9","5"],"surprised":["4","2"],"shy":["7","10"],"sad":["10","6"],"smug":["1","3"],"sleepy":["99","Eye_Close_01"]}},"koyuki":{"f":"CH0198","e":{"happy":["3","8"],"angry":["5","9"],"surprised":["4","2"],"shy":["7","4"],"sad":["6","7"],"smug":["0","1"],"sleepy":["99","Eye_Close_01"]}},"yuzu":{"f":"yuzu","e":{"happy":["3","8"],"angry":["5","6"],"surprised":["4","2"],"shy":["7","4"],"sad":["6","7"],"smug":["0","1"],"sleepy":["99","Eye_Close_01"]}},"chinatsu":{"f":"chinatsu","e":{"happy":["3","8"],"angry":["5","9"],"surprised":["4","2"],"shy":["7","4"],"sad":["6","7"],"smug":["0","1"],"sleepy":["99","Eye_Close_01"]}},"tsurugi":{"f":"tsurugi","e":{"happy":["3","8"],"angry":["5","9"],"surprised":["4","2"],"shy":["7","4"],"sad":["6","7"],"smug":["0","1"],"sleepy":["99","Eye_Close_01"]}},"shigure":{"f":"shigure","e":{"happy":["3","8"],"angry":["5","9"],"surprised":["4","2"],"shy":["7","4"],"sad":["6","7"],"smug":["0","1"],"sleepy":["99","Eye_Close_01"]}},"karin":{"f":"karin","e":{"happy":["3","0"],"angry":["5","6"],"surprised":["4","2"],"shy":["4","6"],"sad":["6","4"],"smug":["0","1"],"sleepy":["99","Eye_Close_01"]}},"misaki":{"f":"misaki","e":{"happy":["3","8"],"angry":["5","9"],"surprised":["4","2"],"shy":["7","4"],"sad":["6","7"],"smug":["0","1"],"sleepy":["99","Eye_Close_01"]}},"mashiro":{"f":"mashiro","e":{"happy":["3","0"],"angry":["5","6"],"surprised":["4","2"],"shy":["4","6"],"sad":["6","4"],"smug":["0","1"],"sleepy":["99","Eye_Close_01"]}},"serina":{"f":"serina","e":{"happy":["3","0"],"angry":["5","6"],"surprised":["4","2"],"shy":["4","6"],"sad":["6","4"],"smug":["0","1"],"sleepy":["99","Eye_Close_01"]}},"izuna":{"f":"izuna","e":{"happy":["3","0"],"angry":["5","6"],"surprised":["4","2"],"shy":["7","4"],"sad":["6","7"],"smug":["0","1"],"sleepy":["99","Eye_Close_01"]}},"saki":{"f":"CH0144","e":{"happy":["3","8"],"angry":["5","9"],"surprised":["4","2"],"shy":["7","4"],"sad":["6","7"],"smug":["0","1"],"sleepy":["99","Eye_Close_01"]}},"hanako":{"f":"hanako","e":{"happy":["3","0"],"angry":["5","6"],"surprised":["4","2"],"shy":["4","6"],"sad":["6","4"],"smug":["0","1"],"sleepy":["99","Eye_Close_01"]}},"mutsuki":{"f":"mutsuki","e":{"happy":["3","0"],"angry":["8","9"],"surprised":["2","5"],"shy":["6","7"],"sad":["7","6"],"smug":["0","4"],"sleepy":["99","6"]}},"shiroko":{"f":"shiroko","e":{"happy":["3","8"],"angry":["5","9"],"surprised":["4","2"],"shy":["7","4"],"sad":["6","7"],"smug":["0","1"],"sleepy":["99","Eye_Close_01"]}},"noa":{"f":"CH0095","e":{"happy":["3","0"],"angry":["5","6"],"surprised":["4","2"],"shy":["7","4"],"sad":["6","7"],"smug":["0","1"],"sleepy":["99","Eye_Close_01"]}},"shokuhou":{"f":"CH9997","e":{"happy":["3","10"],"angry":["6","8"],"surprised":["2","7"],"shy":["9","4"],"sad":["7","5"],"smug":["11","0"],"sleepy":["9","5"]}},"akane":{"f":"akane","e":{"happy":["3","0"],"angry":["5","6"],"surprised":["4","2"],"shy":["7","4"],"sad":["6","7"],"smug":["0","7"],"sleepy":["99","Eye_Close_01"]}},"nonomi":{"f":"nonomi","e":{"happy":["3","8"],"angry":["5","9"],"surprised":["4","2"],"shy":["7","4"],"sad":["6","7"],"smug":["0","1"],"sleepy":["99","Eye_Close_01"]}},"suzumi":{"f":"suzumi","e":{"happy":["3","0"],"angry":["5","6"],"surprised":["4","2"],"shy":["4","6"],"sad":["6","4"],"smug":["0","1"],"sleepy":["99","Eye_Close_01"]}},"nodoka":{"f":"nodoka","e":{"happy":["3","0"],"angry":["5","6"],"surprised":["4","2"],"shy":["7","4"],"sad":["6","7"],"smug":["0","1"],"sleepy":["99","Eye_Close_01"]}},"aris":{"f":"aris","e":{"happy":["3","7"],"angry":["5","1"],"surprised":["4","2"],"shy":["8","7"],"sad":["6","9"],"smug":["0","3"],"sleepy":["99","Eye_Close_01"]}},"ako":{"f":"ako","e":{"happy":["3","8"],"angry":["5","9"],"surprised":["4","2"],"shy":["7","4"],"sad":["6","7"],"smug":["0","1"],"sleepy":["99","Eye_Close_01"]}},"nagisa":{"f":"nagisa","e":{"happy":["3","8"],"angry":["5","9"],"surprised":["4","2"],"shy":["7","4"],"sad":["6","7"],"smug":["0","1"],"sleepy":["99","Eye_Close_01"]}},"megu":{"f":"CH0088","e":{"happy":["3","0"],"angry":["5","6"],"surprised":["4","2"],"shy":["7","4"],"sad":["6","7"],"smug":["0","1"],"sleepy":["99","Eye_Close_01"]}},"koharu":{"f":"koharu","e":{"happy":["3","8"],"angry":["5","9"],"surprised":["4","2"],"shy":["7","4"],"sad":["6","7"],"smug":["0","1"],"sleepy":["99","Eye_Close_01"]}},"miyu":{"f":"CH0145","e":{"happy":["3","0"],"angry":["5","8"],"surprised":["10","4"],"shy":["7","4"],"sad":["6","9"],"smug":["0","3"],"sleepy":["99","9"]}},"hoshino":{"f":"hoshino","e":{"happy":["3","2"],"angry":["6","5"],"surprised":["4","8"],"shy":["9","7"],"sad":["5","99"],"smug":["0","7"],"sleepy":["99","Eye_Close_01"]}},"maki":{"f":"maki","e":{"happy":["3","0"],"angry":["5","6"],"surprised":["4","2"],"shy":["7","4"],"sad":["6","7"],"smug":["0","1"],"sleepy":["99","Eye_Close_01"]}},"kikyou":{"f":"CH0225","e":{"happy":["3","8"],"angry":["5","9"],"surprised":["4","2"],"shy":["7","4"],"sad":["6","7"],"smug":["0","1"],"sleepy":["99","Eye_Close_01"]}},"haruka":{"f":"haruka","e":{"happy":["3","8"],"angry":["5","9"],"surprised":["4","2"],"shy":["7","4"],"sad":["6","7"],"smug":["0","1"],"sleepy":["99","Eye_Close_01"]}},"sumire":{"f":"sumire","e":{"happy":["3","8"],"angry":["5","9"],"surprised":["4","2"],"shy":["7","4"],"sad":["6","7"],"smug":["0","1"],"sleepy":["99","Eye_Close_01"]}},"mari":{"f":"mari","e":{"happy":["3","8"],"angry":["5","9"],"surprised":["4","2"],"shy":["7","4"],"sad":["6","7"],"smug":["0","1"],"sleepy":["99","Eye_Close_01"]}},"asuna":{"f":"asuna","e":{"happy":["3","0"],"angry":["5","6"],"surprised":["4","2"],"shy":["4","6"],"sad":["6","4"],"smug":["0","1"],"sleepy":["99","Eye_Close_01"]}},"iori":{"f":"iori","e":{"happy":["3","8"],"angry":["5","9"],"surprised":["4","2"],"shy":["7","4"],"sad":["6","7"],"smug":["0","1"],"sleepy":["99","Eye_Close_01"]}},"kotama":{"f":"kotama","e":{"happy":["3","0"],"angry":["5","6"],"surprised":["4","2"],"shy":["4","6"],"sad":["6","4"],"smug":["0","1"],"sleepy":["99","Eye_Close_01"]}},"natsu":{"f":"CH0155","e":{"happy":["3","0"],"angry":["5","6"],"surprised":["4","2"],"shy":["7","4"],"sad":["6","7"],"smug":["0","1"],"sleepy":["99","Eye_Close_01"]}},"hasumi":{"f":"hasumi","e":{"happy":["3","8"],"angry":["5","6"],"surprised":["4","2"],"shy":["7","4"],"sad":["6","7"],"smug":["0","7"],"sleepy":["99","Eye_Close_01"]}},"reisa":{"f":"CH0167","e":{"happy":["3","8"],"angry":["5","9"],"surprised":["4","2"],"shy":["7","4"],"sad":["6","7"],"smug":["0","1"],"sleepy":["99","Eye_Close_01"]}},"makoto":{"f":"CH0079","e":{"happy":["3","8"],"angry":["5","9"],"surprised":["4","2"],"shy":["7","4"],"sad":["6","7"],"smug":["0","1"],"sleepy":["99","Eye_Close_01"]}},"miyako":{"f":"miyako","e":{"happy":["3","8"],"angry":["5","9"],"surprised":["4","2"],"shy":["7","4"],"sad":["6","7"],"smug":["0","1"],"sleepy":["99","Eye_Close_01"]}},"iroha":{"f":"CH0156","e":{"happy":["3","8"],"angry":["5","9"],"surprised":["4","2"],"shy":["7","4"],"sad":["6","7"],"smug":["0","1"],"sleepy":["99","Eye_Close_01"]}},"kirino":{"f":"kirino","e":{"happy":["3","8"],"angry":["5","9"],"surprised":["4","2"],"shy":["7","4"],"sad":["6","7"],"smug":["0","1"],"sleepy":["99","Eye_Close_01"]}},"ichika":{"f":"CH0071","e":{"happy":["3","0"],"angry":["6","9"],"surprised":["4","11"],"shy":["7","5"],"sad":["10","5"],"smug":["0","2"],"sleepy":["99","8"]}},"tomoe":{"f":"tomoe","e":{"happy":["3","0"],"angry":["5","6"],"surprised":["4","2"],"shy":["4","6"],"sad":["6","4"],"smug":["0","1"],"sleepy":["99","Eye_Close_01"]}},"momiji":{"f":"momiji","e":{"happy":["3","0"],"angry":["5","6"],"surprised":["4","2"],"shy":["7","4"],"sad":["6","7"],"smug":["0","1"],"sleepy":["99","Eye_Close_01"]}},"hare":{"f":"hare","e":{"happy":["3","0"],"angry":["5","6"],"surprised":["4","6"],"shy":["4","6"],"sad":["6","4"],"smug":["0","1"],"sleepy":["99","Eye_Close_01"]}},"saya":{"f":"saya","e":{"happy":["3","0"],"angry":["5","6"],"surprised":["4","2"],"shy":["7","4"],"sad":["6","7"],"smug":["0","1"],"sleepy":["99","Eye_Close_01"]}},"yoshimi":{"f":"yoshimi","e":{"happy":["3","10"],"angry":["8","5"],"surprised":["9","4"],"shy":["6","10"],"sad":["7","4"],"smug":["0","2"],"sleepy":["99","10"]}},"izumi":{"f":"izumi","e":{"happy":["3","8"],"angry":["5","9"],"surprised":["4","2"],"shy":["7","4"],"sad":["6","7"],"smug":["0","1"],"sleepy":["99","Eye_Close_01"]}},"shimiko":{"f":"shimiko","e":{"happy":["3","0"],"angry":["5","6"],"surprised":["4","2"],"shy":["4","6"],"sad":["6","4"],"smug":["0","1"],"sleepy":["99","Eye_Close_01"]}},"aru":{"f":"aru","e":{"happy":["3","8"],"angry":["5","9"],"surprised":["4","6"],"shy":["7","10"],"sad":["6","4"],"smug":["0","1"],"sleepy":["99","Eye_Close_01"]}},"hina":{"f":"hina","e":{"happy":["3","11"],"angry":["5","6"],"surprised":["4","9"],"shy":["10","4"],"sad":["6","7"],"smug":["1","0"],"sleepy":["99","8"]}},"neru":{"f":"neru","e":{"happy":["3","2"],"angry":["4","5"],"surprised":["2","6"],"shy":["8","9"],"sad":["7","10"],"smug":["0","1"],"sleepy":["99","Eye_Close_01"]}},"hibiki":{"f":"hibiki","e":{"happy":["3","8"],"angry":["5","9"],"surprised":["4","2"],"shy":["7","4"],"sad":["6","7"],"smug":["0","1"],"sleepy":["99","Eye_Close_01"]}},"airi":{"f":"airi","e":{"happy":["3","0"],"angry":["5","6"],"surprised":["4","2"],"shy":["7","4"],"sad":["6","7"],"smug":["0","1"],"sleepy":["99","Eye_Close_01"]}},"juri":{"f":"juri","e":{"happy":["3","8"],"angry":["5","9"],"surprised":["4","2"],"shy":["7","4"],"sad":["6","7"],"smug":["0","1"],"sleepy":["99","Eye_Close_01"]}},"cherino":{"f":"cherino","e":{"happy":["3","0"],"angry":["5","6"],"surprised":["4","2"],"shy":["7","4"],"sad":["6","7"],"smug":["0","1"],"sleepy":["99","Eye_Close_01"]}},"wakamo":{"f":"NP0014","e":{"happy":["3","0"],"angry":["6","5"],"surprised":["2","8"],"shy":["4","1"],"sad":["4","7"],"smug":["0","1"],"sleepy":["99","Eye_Close_01"]}},"fubuki":{"f":"CH0141","e":{"happy":["3","8"],"angry":["5","9"],"surprised":["4","2"],"shy":["7","4"],"sad":["6","7"],"smug":["0","1"],"sleepy":["99","Eye_Close_01"]}},"mimori":{"f":"mimori","e":{"happy":["3","8"],"angry":["5","9"],"surprised":["4","2"],"shy":["7","4"],"sad":["6","7"],"smug":["0","1"],"sleepy":["99","Eye_Close_01"]}},"hinata":{"f":"hinata","e":{"happy":["3","0"],"angry":["5","6"],"surprised":["4","2"],"shy":["4","6"],"sad":["6","4"],"smug":["0","1"],"sleepy":["99","6"]}},"kaede":{"f":"kaede","e":{"happy":["3","8"],"angry":["5","9"],"surprised":["4","2"],"shy":["7","4"],"sad":["6","7"],"smug":["0","1"],"sleepy":["99","6"]}},"michiru":{"f":"CH0113","e":{"happy":["3","8"],"angry":["5","9"],"surprised":["4","2"],"shy":["7","4"],"sad":["6","7"],"smug":["0","1"],"sleepy":["99","6"]}},"tsukuyo":{"f":"CH0114","e":{"happy":["3","0"],"angry":["5","6"],"surprised":["4","2"],"shy":["7","4"],"sad":["6","7"],"smug":["0","1"],"sleepy":["99","Eye_Close_01"]}},"kazusa":{"f":"kazusa","e":{"happy":["3","7"],"angry":["11","5"],"surprised":["4","9"],"shy":["6","10"],"sad":["8","5"],"smug":["1","0"],"sleepy":["99","7"]}},"himari":{"f":"CH0159","e":{"happy":["3","8"],"angry":["5","9"],"surprised":["4","2"],"shy":["7","4"],"sad":["6","7"],"smug":["0","1"],"sleepy":["99","Eye_Close_01"]}},"mika":{"f":"CH0069","e":{"happy":["3","10"],"angry":["5","11"],"surprised":["2","4"],"shy":["9","1"],"sad":["7","8"],"smug":["0","4"],"sleepy":["99","6"]}},"kanna":{"f":"CH0170","e":{"happy":["3","8"],"angry":["5","6"],"surprised":["4","2"],"shy":["7","4"],"sad":["6","7"],"smug":["0","1"],"sleepy":["99","Eye_Close_01"]}},"kaho":{"f":"CH0107","e":{"happy":["3","8"],"angry":["5","9"],"surprised":["4","2"],"shy":["7","4"],"sad":["6","7"],"smug":["0","1"],"sleepy":["99","Eye_Close_01"]}},"rumi":{"f":"CH0135","e":{"happy":["3","0"],"angry":["5","6"],"surprised":["4","2"],"shy":["7","4"],"sad":["6","7"],"smug":["0","1"],"sleepy":["99","Eye_Close_01"]}},"mina":{"f":"CH0138","e":{"happy":["3","8"],"angry":["5","9"],"surprised":["4","2"],"shy":["7","4"],"sad":["6","7"],"smug":["0","1"],"sleepy":["99","Eye_Close_01"]}},"meru":{"f":"CH0124","e":{"happy":["3","8"],"angry":["5","9"],"surprised":["4","2"],"shy":["7","4"],"sad":["6","7"],"smug":["0","1"],"sleepy":["99","Eye_Close_01"]}},"kasumi":{"f":"CH0089","e":{"happy":["3","8"],"angry":["5","9"],"surprised":["4","2"],"shy":["7","4"],"sad":["6","7"],"smug":["0","1"],"sleepy":["99","Eye_Close_01"]}},"mikoto":{"f":"CH9998","e":{"happy":["3","8"],"angry":["5","9"],"surprised":["4","2"],"shy":["7","4"],"sad":["6","7"],"smug":["0","1"],"sleepy":["99","Eye_Close_01"]}},"ruiko":{"f":"CH9996","e":{"happy":["3","8"],"angry":["5","9"],"surprised":["4","2"],"shy":["7","4"],"sad":["6","7"],"smug":["0","1"],"sleepy":["99","Eye_Close_01"]}},"yukari":{"f":"CH0161","e":{"happy":["3","8"],"angry":["5","9"],"surprised":["4","2"],"shy":["7","4"],"sad":["6","7"],"smug":["0","1"],"sleepy":["99","Eye_Close_01"]}},"renge":{"f":"CH0224","e":{"happy":["3","8"],"angry":["5","9"],"surprised":["4","2"],"shy":["7","4"],"sad":["6","7"],"smug":["0","1"],"sleepy":["99","Eye_Close_01"]}},"umika":{"f":"CH0110","e":{"happy":["3","8"],"angry":["5","9"],"surprised":["4","2"],"shy":["7","4"],"sad":["6","7"],"smug":["0","1"],"sleepy":["99","Eye_Close_01"]}},"kirara":{"f":"kirara","e":{"happy":["3","8"],"angry":["5","9"],"surprised":["4","2"],"shy":["7","4"],"sad":["6","7"],"smug":["0","1"],"sleepy":["99","Eye_Close_01"]}},"shirokoterror":{"f":"CH0263","e":{"happy":["3","0"],"angry":["5","4"],"surprised":["2","1"],"shy":["3","6"],"sad":["8","7"],"smug":["0","1"],"sleepy":["99","6"]}},"reijo":{"f":"reizyo","e":{"happy":["3","8"],"angry":["5","9"],"surprised":["4","2"],"shy":["7","4"],"sad":["6","7"],"smug":["0","1"],"sleepy":["99","Eye_Close_01"]}},"kisaki":{"f":"CH0139","e":{"happy":["3","8"],"angry":["5","9"],"surprised":["4","2"],"shy":["7","4"],"sad":["6","7"],"smug":["0","1"],"sleepy":["99","Eye_Close_01"]}},"chiaki":{"f":"CH0238","e":{"happy":["3","8"],"angry":["5","9"],"surprised":["4","2"],"shy":["7","4"],"sad":["6","7"],"smug":["0","1"],"sleepy":["99","Eye_Close_01"]}},"satsuki":{"f":"CH0080","e":{"happy":["3","8"],"angry":["5","9"],"surprised":["4","2"],"shy":["7","4"],"sad":["6","7"],"smug":["0","1"],"sleepy":["99","Eye_Close_01"]}},"seia":{"f":"CH0070","e":{"happy":["3","8"],"angry":["5","9"],"surprised":["4","2"],"shy":["7","4"],"sad":["6","7"],"smug":["0","1"],"sleepy":["99","Eye_Close_01"]}},"rio":{"f":"CH0158","e":{"happy":["3","8"],"angry":["5","9"],"surprised":["4","2"],"shy":["7","4"],"sad":["6","7"],"smug":["0","1"],"sleepy":["99","Eye_Close_01"]}},"rei":{"f":"CH0245","e":{"happy":["3","8"],"angry":["5","9"],"surprised":["4","2"],"shy":["7","4"],"sad":["6","7"],"smug":["0","1"],"sleepy":["99","Eye_Close_01"]}},"hikari":{"f":"CH0242","e":{"happy":["3","8"],"angry":["5","9"],"surprised":["4","2"],"shy":["7","4"],"sad":["6","7"],"smug":["0","7"],"sleepy":["99","Eye_Close_01"]}},"nozomi":{"f":"CH0243","e":{"happy":["3","8"],"angry":["5","9"],"surprised":["4","2"],"shy":["7","4"],"sad":["6","7"],"smug":["0","1"],"sleepy":["99","Eye_Close_01"]}},"aoba":{"f":"CH0288","e":{"happy":["3","8"],"angry":["5","9"],"surprised":["4","2"],"shy":["7","4"],"sad":["6","7"],"smug":["0","1"],"sleepy":["99","Eye_Close_01"]}},"nagusa":{"f":"CH0222","e":{"happy":["3","8"],"angry":["5","9"],"surprised":["4","2"],"shy":["7","4"],"sad":["6","7"],"smug":["0","1"],"sleepy":["99","Eye_Close_01"]}},"niya":{"f":"CH0109","e":{"happy":["8","0"],"angry":["5","9"],"surprised":["4","2"],"shy":["7","4"],"sad":["6","7"],"smug":["0","1"],"sleepy":["6","0"]}},"eri":{"f":"CH0304","e":{"happy":["3","8"],"angry":["5","9"],"surprised":["4","2"],"shy":["7","4"],"sad":["6","7"],"smug":["0","1"],"sleepy":["99","Eye_Close_01"]}},"kanoe":{"f":"CH0306","e":{"happy":["3","8"],"angry":["5","9"],"surprised":["4","2"],"shy":["7","4"],"sad":["6","7"],"smug":["0","1"],"sleepy":["99","Eye_Close_01"]}},"miyo":{"f":"CH0317","e":{"happy":["3","8"],"angry":["5","9"],"surprised":["4","2"],"shy":["7","4"],"sad":["6","7"],"smug":["0","1"],"sleepy":["99","Eye_Close_01"]}},"fuyu":{"f":"CH0318","e":{"happy":["3","8"],"angry":["5","9"],"surprised":["4","2"],"shy":["7","4"],"sad":["6","7"],"smug":["0","1"],"sleepy":["99","Eye_Close_01"]}},"ritsu":{"f":"CH0319","e":{"happy":["3","8"],"angry":["5","9"],"surprised":["4","2"],"shy":["7","4"],"sad":["6","7"],"smug":["0","1"],"sleepy":["99","Eye_Close_01"]}},"rabu":{"f":"CH0166","e":{"happy":["3","8"],"angry":["5","9"],"surprised":["4","2"],"shy":["7","4"],"sad":["6","7"],"smug":["0","1"],"sleepy":["99","Eye_Close_01"]}},"subaru":{"f":"CH0309","e":{"happy":["3","8"],"angry":["5","9"],"surprised":["4","2"],"shy":["7","4"],"sad":["6","7"],"smug":["0","1"],"sleepy":["99","Eye_Close_01"]}},"takane":{"f":"CH0229","e":{"happy":["3","8"],"angry":["5","9"],"surprised":["4","2"],"shy":["7","4"],"sad":["6","7"],"smug":["0","1"],"sleepy":["99","Eye_Close_01"]}},"yakumo":{"f":"CH0228","e":{"happy":["3","8"],"angry":["5","9"],"surprised":["4","2"],"shy":["7","4"],"sad":["6","7"],"smug":["0","1"],"sleepy":["99","Eye_Close_01"]}},"kei":{"f":"CH0335","e":{"happy":["3","8"],"angry":["5","9"],"surprised":["4","2"],"shy":["7","4"],"sad":["6","7"],"smug":["0","1"],"sleepy":["99","Eye_Close_01"]}},"konoka":{"f":"CH0264","e":{"happy":["3","8"],"angry":["5","9"],"surprised":["4","2"],"shy":["7","4"],"sad":["6","7"],"smug":["0","1"],"sleepy":["99","Eye_Close_01"]}},"rena":{"f":"CH0305","e":{"happy":["3","8"],"angry":["5","9"],"surprised":["4","2"],"shy":["7","4"],"sad":["6","7"],"smug":["0","1"],"sleepy":["99","Eye_Close_01"]}},"niko":{"f":"CH0172","e":{"happy":["3","8"],"angry":["5","9"],"surprised":["4","2"],"shy":["7","4"],"sad":["6","7"],"smug":["0","1"],"sleepy":["99","Eye_Close_01"]}},"kurumi":{"f":"CH0173","e":{"happy":["3","8"],"angry":["5","9"],"surprised":["4","2"],"shy":["7","4"],"sad":["6","7"],"smug":["0","1"],"sleepy":["99","Eye_Close_01"]}},"otogi":{"f":"CH0174","e":{"happy":["3","8"],"angry":["5","9"],"surprised":["4","2"],"shy":["7","4"],"sad":["6","7"],"smug":["0","1"],"sleepy":["99","Eye_Close_01"]}},"erika":{"f":"erika","e":{"happy":["3","8"],"angry":["5","9"],"surprised":["4","2"],"shy":["7","4"],"sad":["6","7"],"smug":["0","1"],"sleepy":["99","Eye_Close_01"]}}};
+const EXPR_CDN_PRIMARY = 'https://cdn.jsdelivr.net/gh/ggg555ttt/MoeTalk@main/GameData/BLDA/CharFace';
+const EXPR_CDN_FALLBACK = 'https://raw.githubusercontent.com/ggg555ttt/MoeTalk/main/GameData/BLDA/CharFace';
+const VALID_EMO_SET = new Set(['happy', 'angry', 'surprised', 'shy', 'sad', 'smug', 'sleepy']);
+const exprTurnRotation = {};
+const canvasExprCache = {};
+
+function normalizeEmotionKey(raw) {
+  const k = String(raw || '').trim().toLowerCase();
+  if (VALID_EMO_SET.has(k)) return k;
+  if (['shocked', 'shock', 'kaget', 'terkejut', 'panic', 'panik'].includes(k)) return 'surprised';
+  if (['mad', 'marah', 'kesal', 'upset', 'annoyed', 'scold'].includes(k)) return 'angry';
+  if (['blush', 'flustered', 'malu', 'tersipu'].includes(k)) return 'shy';
+  if (['cry', 'crying', 'worried', 'sedih', 'kecewa'].includes(k)) return 'sad';
+  if (['tease', 'proud', 'grin', 'jahil', 'bangga'].includes(k)) return 'smug';
+  if (['tired', 'yawn', 'sigh', 'ngantuk', 'lelah'].includes(k)) return 'sleepy';
+  if (['smile', 'joy', 'excited', 'senang', 'ceria'].includes(k)) return 'happy';
+  return 'happy';
+}
+
+function inferEmotionsClient(text) {
+  const s = String(text || '').toLowerCase();
+  const out = [];
+  if (/(hah\?!|apa\?!|eh\?!|astaga|serius\?!|kaget|terkejut|kok bisa|jangan-jangan|what\?!|huh\?!|wait\?!|no way|shock)/i.test(s)) out.push('surprised');
+  if (/(marah|kesal|omel|jangan sembarangan|kuitansi|keterlaluan|hukum|berisik|bodoh|baka|💢|teguran|scold|angry|annoy|unacceptable)/i.test(s)) out.push('angry');
+  if (/(malu|tersipu|j-jangan|e-eh|uhuk|merona|salah tingkah|blush|fluster|d-don't)/i.test(s)) out.push('shy');
+  if (/(sedih|maaf|khawatir|nangis|hiks|kecewa|murung|sorry|sad|worried|cry)/i.test(s)) out.push('sad');
+  if (/(uhe~|ngantuk|tidur|hoaa|lelah|capek|malas|sleepy|yawn|nap|sigh)/i.test(s)) out.push('sleepy');
+  if (/(kufufu|fufufu|hehe|lihat saja|tentu saja|serahkan|gampang|smug|tease|of course)/i.test(s)) out.push('smug');
+  if (/(senang|makasih|terima kasih|hore|asyik|suka|semangat|selamat|pan-paka-pan|♡|♪|!|happy|glad|thank|yay)/i.test(s)) out.push('happy');
+  if (!out.length) out.push('happy');
+  // Send 2 PNGs when reply shows rich two-beat emotion or multi-sentence expressiveness, 1 PNG when concise
+  if (out.length === 1 && s.length > 95 && /[!?.~]/.test(s)) {
+    const second = out[0] === 'angry' ? 'surprised'
+      : out[0] === 'surprised' ? 'shy'
+      : out[0] === 'shy' ? 'happy'
+      : out[0] === 'sleepy' ? 'happy'
+      : 'smug';
+    out.push(second);
+  }
+  return out.slice(0, 2);
+}
+
+function parseAndStripEmoTags(rawText) {
+  let cleaned = String(rawText || '').replace(/<think>[\s\S]*?<\/think>/gi, '').trim();
+  const emotions = [];
+  const rx = /\[EMO\s*:\s*([a-zA-Z,\s_-]+)\]/gi;
+  let m;
+  while ((m = rx.exec(cleaned)) !== null) {
+    const parts = m[1].split(/[,\s]+/).filter(Boolean);
+    for (const p of parts) {
+      const norm = normalizeEmotionKey(p);
+      if (emotions.length < 2) emotions.push(norm);
+    }
+  }
+  cleaned = cleaned.replace(/\[EMO\s*:[^\]]*\]/gi, '').replace(/^["“]+|["”]+$/g, '').trim();
+  return {
+    text: cleaned,
+    emotions: emotions.length ? emotions.slice(0, 2) : inferEmotionsClient(cleaned)
+  };
+}
+
+function buildExpressionTokensForReply(charId, replyText, rawEmotions = null) {
+  const emotions = (Array.isArray(rawEmotions) && rawEmotions.length ? rawEmotions : inferEmotionsClient(replyText))
+    .map(normalizeEmotionKey)
+    .slice(0, 2);
+
+  const entry = CHAR_EXPRESSIONS[charId];
+  const usedIndices = new Set();
+  const tokens = [];
+  const rot = (exprTurnRotation[charId] = (exprTurnRotation[charId] || 0) + 1);
+
+  for (let i = 0; i < emotions.length; i++) {
+    const emo = emotions[i];
+    if (entry && entry.f && entry.e) {
+      const candidates = entry.e[emo] || entry.e.happy || ['0'];
+      let chosen = candidates[(rot + i) % candidates.length];
+      if (usedIndices.has(chosen) && candidates.length > 1) {
+        chosen = candidates.find((c) => !usedIndices.has(c)) || chosen;
+      }
+      usedIndices.add(chosen);
+      tokens.push(`expr:${charId}:${chosen}:${emo}`);
+    } else {
+      tokens.push(`expr:${charId}:custom_${i}:${emo}`);
+    }
+  }
+  return tokens.join('|');
+}
+
+function getExpressionUrls(charId, spriteIdx) {
+  const entry = CHAR_EXPRESSIONS[charId];
+  if (!entry || !entry.f || String(spriteIdx).startsWith('custom')) return null;
+  const rel = `${encodeURIComponent(entry.f)}/${encodeURIComponent(spriteIdx)}.webp`;
+  return {
+    primary: `${EXPR_CDN_PRIMARY}/${rel}`,
+    fallback: `${EXPR_CDN_FALLBACK}/${rel}`
+  };
+}
+
+function buildCanvasExpressionPng(charId, emo) {
+  const cacheKey = `${charId}:${emo}`;
+  if (canvasExprCache[cacheKey]) return Promise.resolve(canvasExprCache[cacheKey]);
+
+  return new Promise((resolve) => {
+    const ch = people[charId] || people.yuka;
+    const src = ch?.avatar || ASSETS.avatar;
+    const img = new Image();
+    img.onload = () => {
+      const c = document.createElement('canvas');
+      c.width = 240;
+      c.height = 240;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#fff3f7';
+      ctx.fillRect(0, 0, 240, 240);
+      ctx.drawImage(img, 0, 0, 240, 240);
+
+      // Subtle mood tint & manga FX overlay
+      if (emo === 'angry') {
+        const g = ctx.createRadialGradient(120, 90, 40, 120, 120, 160);
+        g.addColorStop(0, 'rgba(255,60,80,0)');
+        g.addColorStop(1, 'rgba(220,35,65,0.28)');
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, 240, 240);
+        ctx.font = '38px sans-serif';
+        ctx.fillText('💢', 176, 52);
+      } else if (emo === 'surprised') {
+        const g = ctx.createRadialGradient(120, 100, 45, 120, 120, 160);
+        g.addColorStop(0, 'rgba(255,220,80,0)');
+        g.addColorStop(1, 'rgba(255,180,30,0.25)');
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, 240, 240);
+        ctx.font = '38px sans-serif';
+        ctx.fillText('❗', 180, 52);
+      } else if (emo === 'shy') {
+        ctx.fillStyle = 'rgba(255, 105, 155, 0.24)';
+        ctx.beginPath(); ctx.ellipse(72, 138, 26, 13, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.ellipse(168, 138, 26, 13, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.font = '34px sans-serif';
+        ctx.fillText('💕', 178, 50);
+      } else if (emo === 'sad') {
+        const g = ctx.createLinearGradient(0, 0, 0, 240);
+        g.addColorStop(0, 'rgba(70,110,190,0.22)');
+        g.addColorStop(1, 'rgba(70,110,190,0.05)');
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, 240, 240);
+        ctx.font = '34px sans-serif';
+        ctx.fillText('💧', 180, 52);
+      } else if (emo === 'sleepy') {
+        ctx.font = '34px sans-serif';
+        ctx.fillText('💤', 176, 50);
+      } else if (emo === 'smug') {
+        ctx.font = '34px sans-serif';
+        ctx.fillText('♪', 184, 50);
+      } else {
+        ctx.font = '34px sans-serif';
+        ctx.fillText('✨', 178, 50);
+      }
+
+      const out = c.toDataURL('image/png');
+      canvasExprCache[cacheKey] = out;
+      resolve(out);
+    };
+    img.onerror = () => resolve(ASSETS.avatar);
+    img.src = src;
+  });
+}
+
+function handleExprImgError(imgEl) {
+  const fb = imgEl.dataset.fallbackUrl;
+  if (fb && imgEl.src !== fb && !imgEl.dataset.triedFallback) {
+    imgEl.dataset.triedFallback = '1';
+    imgEl.src = fb;
+    return;
+  }
+  if (!imgEl.dataset.triedCanvas) {
+    imgEl.dataset.triedCanvas = '1';
+    buildCanvasExpressionPng(imgEl.dataset.charId || current, imgEl.dataset.emo || 'happy').then((pngUrl) => {
+      imgEl.src = pngUrl;
+    });
+  }
+}
+window.__mtExprErr = handleExprImgError;
+
+function renderExpressionRowHtml(exprSpec) {
+  const parts = String(exprSpec || '').split('|').filter((s) => s.startsWith('expr:'));
+  if (!parts.length) return '';
+  const cards = parts.slice(0, 2).map((tok) => {
+    const [, cId, sIdx, rawEmo] = tok.split(':');
+    const emo = normalizeEmotionKey(rawEmo);
+    const urls = getExpressionUrls(cId, sIdx);
+    const badgeLabel = t('emo_' + emo);
+    if (urls) {
+      return `<div class="expr-png-card" data-expr-preview="${safe(tok)}" title="${safe(badgeLabel)}">
+        <img src="${safe(urls.primary)}" data-fallback-url="${safe(urls.fallback)}" data-char-id="${safe(cId)}" data-emo="${safe(emo)}" alt="${safe(badgeLabel)}" loading="lazy" crossorigin="anonymous" onerror="window.__mtExprErr(this)">
+        <span class="expr-badge">${safe(badgeLabel)}</span>
+      </div>`;
+    }
+    const ch = people[cId] || people.yuka;
+    return `<div class="expr-png-card" data-expr-preview="${safe(tok)}" title="${safe(badgeLabel)}">
+      <img src="${safe(ch?.avatar || ASSETS.avatar)}" data-char-id="${safe(cId)}" data-emo="${safe(emo)}" alt="${safe(badgeLabel)}" onload="if(!this.dataset.canvasDone){this.dataset.canvasDone='1';window.__mtExprErr(this);}">
+      <span class="expr-badge">${safe(badgeLabel)}</span>
+    </div>`;
+  }).join('');
+  return `<div class="expr-png-row">${cards}</div>`;
+}
+
 function buildSystemPrompt(charId) {
   const ch = people[charId] || people.yuka;
   const p = personLocale(charId);
@@ -2411,7 +2730,8 @@ function buildSystemPrompt(charId) {
     `1. DEEP IN-CHARACTER ACCENT (NEVER FADE): Always speak with ${p.name}'s unmistakable canon Blue Archive accent, verbal tics, self-pronouns, emotional reactions, laugh/sigh expressions, and attitude toward Sensei — even in very long conversations!`,
     `2. 30-MESSAGE ACTIVE MEMORY & RICH DETAIL: Carefully remember all details from the recent conversation window (up to the last 30 messages — topics discussed, promises, food/places/items mentioned, jokes, Sensei's mood) and weave rich, vivid canon details from your daily club/school life naturally into your response.`,
     `3. DIRECT & EXPRESSIVE REPLY: Engage 100% directly with what "${uName}" JUST said, asked, or sent. Write like a real, expressive MomoTalk chat (2 to 4 natural sentences with authentic personality nuance — never robotic, never dry).`,
-    `4. LANGUAGE: Reply naturally in ${langName} (unless "${uName}" writes in another language, then match their language while keeping ${p.name}'s exact accent). Never wrap your reply in quotation marks and never mention being an AI.`
+    `4. LANGUAGE: Reply naturally in ${langName} (unless "${uName}" writes in another language, then match their language while keeping ${p.name}'s exact accent). Never wrap your reply in quotation marks and never mention being an AI.`,
+    `5. MANDATORY CHARACTER EXPRESSION PNG TAG: At the VERY END of every reply, append [EMO:emotion1] (for 1 expression PNG) or [EMO:emotion1,emotion2] (for 2 expression PNGs when showing two feelings or a strong reaction, e.g. [EMO:surprised,angry], [EMO:shy,happy], [EMO:angry], [EMO:surprised], [EMO:sad], [EMO:smug], [EMO:sleepy], [EMO:happy]). Choose ONLY from: happy, angry, surprised, shy, sad, smug, sleepy — matching your exact emotion in this message!`
   ].filter(Boolean).join('\n');
 }
 
@@ -2426,16 +2746,17 @@ function buildAccentLockPrompt(charId) {
     `Stay 100% in character as ${p.name} (${p.school || ''} · ${p.club || ''}).`,
     ch.systemPrompt ? `Mandatory voice & speech quirks: ${ch.systemPrompt}` : `Personality: ${p.bio || ''}`,
     refVoice ? `Voice cadence reference (do not copy verbatim, match the exact accent/vibe): "${refVoice}"` : '',
-    `Respond directly & in vivid detail (2–4 natural chat sentences in ${langName}, no surrounding quotes) to "${uName}"'s newest message right below, recalling relevant details from the recent chat history while keeping ${p.name}'s signature accent sharper than ever!`
+    `Respond directly & in vivid detail (2–4 natural chat sentences in ${langName}, no surrounding quotes) to "${uName}"'s newest message right below, recalling relevant details from the recent chat history while keeping ${p.name}'s signature accent sharper than ever, and ALWAYS end with [EMO:emotion1] or [EMO:emotion1,emotion2] (happy/angry/surprised/shy/sad/smug/sleepy) so your matching character expression PNGs are sent!`
   ].filter(Boolean).join(' ');
 }
 
 async function callBuiltInCloudAI(messagesPayload, systemPrompt, accentLock = '', temperature = 0.74) {
   const oaMessages = [{ role: 'system', content: systemPrompt }];
   for (const m of messagesPayload) {
-    let contentText = m.text || (m.sticker ? '[Mengirim stiker ceria Hooray!]' : m.image ? '[Mengirim foto]' : '');
+    const isExprImg = typeof m.image === 'string' && m.image.startsWith('expr:');
+    let contentText = m.text || (m.sticker ? '[Mengirim stiker ceria Hooray!]' : (m.image && !isExprImg) ? '[Mengirim foto]' : '');
     if (m.replyTo) contentText = `[Membalas pesan: "${m.replyTo}"]\n${contentText}`;
-    const imgSrc = m._transientDataUrl || m.image;
+    const imgSrc = m._transientDataUrl || (!isExprImg ? m.image : null);
     if (imgSrc && m.role === 'user') {
       oaMessages.push({
         role: 'user',
@@ -2469,7 +2790,11 @@ async function callBuiltInCloudAI(messagesPayload, systemPrompt, accentLock = ''
     throw new Error(data?.error || `Cloud AI HTTP ${res.status}`);
   }
   if (!data?.reply) throw new Error('Empty Cloud AI reply');
-  return data.reply.replace(/^["“]+|["”]+$/g, '').trim();
+  const parsed = parseAndStripEmoTags(data.reply);
+  return {
+    text: parsed.text,
+    emotions: Array.isArray(data.emotions) && data.emotions.length ? data.emotions : parsed.emotions
+  };
 }
 
 async function callAIProvider(messagesPayload, systemPrompt, tempSettings = settings, accentLock = '') {
@@ -2518,7 +2843,7 @@ async function callAIProvider(messagesPayload, systemPrompt, tempSettings = sett
     if (!res.ok) throw new Error(json?.error?.message || `HTTP ${res.status}`);
     const text = json?.candidates?.[0]?.content?.parts?.map((pt) => pt.text || '').join('').trim();
     if (!text) throw new Error('Empty response from Gemini');
-    return text;
+    return parseAndStripEmoTags(text);
   }
 
   const baseUrl = (tempSettings.aiBaseUrl || AI_PROVIDERS[provider]?.baseUrl || 'https://api.openai.com/v1').replace(/\/+$/, '');
@@ -2536,9 +2861,10 @@ async function callAIProvider(messagesPayload, systemPrompt, tempSettings = sett
       oaMessages.push({ role: 'system', content: accentLock });
     }
     const m = messagesPayload[i];
-    let contentText = m.text || (m.sticker ? '[Sent a happy sticker]' : m.image ? '[Sent an image]' : '');
+    const isExprImg = typeof m.image === 'string' && m.image.startsWith('expr:');
+    let contentText = m.text || (m.sticker ? '[Sent a happy sticker]' : (m.image && !isExprImg) ? '[Sent an image]' : '');
     if (m.replyTo) contentText = `[Replying to "${m.replyTo}"]\n${contentText}`;
-    if (m.image && m.role === 'user') {
+    if (m.image && !isExprImg && m.role === 'user') {
       oaMessages.push({
         role: 'user',
         content: [
@@ -2560,7 +2886,7 @@ async function callAIProvider(messagesPayload, systemPrompt, tempSettings = sett
   if (!res.ok) throw new Error(json?.error?.message || `HTTP ${res.status}`);
   const reply = json?.choices?.[0]?.message?.content?.trim();
   if (!reply) throw new Error('Empty AI reply');
-  return reply;
+  return parseAndStripEmoTags(reply);
 }
 
 /* ==================== MESSAGING & QUOTA ENFORCEMENT ==================== */
@@ -2673,6 +2999,7 @@ async function generateCharacterResponse(chatId, transientImgDataUrl = null) {
     }
 
     let replyText = '';
+    let replyEmotions = null;
     if (isAiActive()) {
       // Remember the exact last 30 messages in full detail; messages older than 30 fade naturally while accent stays locked!
       const history = [...getInitialMessages(chatId), ...(custom[chatId] || [])].slice(-MEMORY_WINDOW_MESSAGES).map((m, idx, arr) => {
@@ -2681,21 +3008,32 @@ async function generateCharacterResponse(chatId, transientImgDataUrl = null) {
         }
         return m;
       });
-      replyText = await callAIProvider(history, buildSystemPrompt(chatId), settings, buildAccentLockPrompt(chatId));
+      const aiOut = await callAIProvider(history, buildSystemPrompt(chatId), settings, buildAccentLockPrompt(chatId));
+      if (aiOut && typeof aiOut === 'object') {
+        replyText = aiOut.text || '';
+        replyEmotions = aiOut.emotions || null;
+      } else {
+        const parsed = parseAndStripEmoTags(aiOut);
+        replyText = parsed.text;
+        replyEmotions = parsed.emotions;
+      }
     } else {
       await new Promise((r) => setTimeout(r, 720));
       const replies = personLocale(chatId).replies || ['Halo, Sensei!'];
       replyText = replies[replyCounter++ % replies.length];
     }
 
-    appendMessage(chatId, { role: 'assistant', text: replyText, time: clock(), ts: Date.now() });
+    const exprTokens = buildExpressionTokensForReply(chatId, replyText, replyEmotions);
+    appendMessage(chatId, { role: 'assistant', text: replyText, image: exprTokens, time: clock(), ts: Date.now() });
     playChime();
   } catch (err) {
     removeTypingIndicator();
     toast(`${t('aiTestFail')}${err.message || err}`);
     const fallbackReplies = personLocale(chatId).replies;
     if (fallbackReplies?.length && settings.aiMode === 'auto') {
-      appendMessage(chatId, { role: 'assistant', text: fallbackReplies[replyCounter++ % fallbackReplies.length], time: clock(), ts: Date.now() });
+      const fbTxt = fallbackReplies[replyCounter++ % fallbackReplies.length];
+      const fbExpr = buildExpressionTokensForReply(chatId, fbTxt, null);
+      appendMessage(chatId, { role: 'assistant', text: fbTxt, image: fbExpr, time: clock(), ts: Date.now() });
     }
   } finally {
     isGenerating = false;
@@ -3087,6 +3425,27 @@ $('#messageInput').addEventListener('keydown', (e) => {
 });
 
 $('#messages').addEventListener('click', (e) => {
+  const exprCard = e.target.closest('.expr-png-card');
+  if (exprCard) {
+    const tok = exprCard.dataset.exprPreview || '';
+    const [, cId, sIdx, rawEmo] = tok.split(':');
+    const emo = normalizeEmotionKey(rawEmo);
+    const pName = personLocale(cId || current).name;
+    const badgeLabel = t('emo_' + emo);
+    const cardImg = exprCard.querySelector('img');
+    const currentSrc = cardImg ? cardImg.src : '';
+    modal(`${pName} · ${t('exprModalTitle')}`, `
+      <div class="expr-preview-stage">
+        <img id="exprModalImg" src="${safe(currentSrc)}" alt="${safe(badgeLabel)}" crossorigin="anonymous">
+        <strong>${safe(pName)} — ${safe(badgeLabel)}</strong>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="secondary-action" id="cancelModalBtn">${t('close')}</button>
+        <button type="button" class="primary-action" id="downloadExprPngBtn" data-char-id="${safe(cId || current)}" data-emo="${safe(emo)}">${t('downloadPngBtn')}</button>
+      </div>
+    `);
+    return;
+  }
   if (e.target.id === 'dividerStatusSpan') {
     openSettingsModal('cloud');
     return;
@@ -3304,6 +3663,32 @@ $('#modalContent').addEventListener('click', async (e) => {
   const id = e.target.id;
   if (id === 'cancelModalBtn') closeModal();
 
+  if (id === 'downloadExprPngBtn') {
+    const cId = e.target.dataset.charId || current;
+    const emo = e.target.dataset.emo || 'happy';
+    const modalImg = $('#exprModalImg');
+    try {
+      const c = document.createElement('canvas');
+      const w = modalImg?.naturalWidth || 400;
+      const h = modalImg?.naturalHeight || 400;
+      c.width = w;
+      c.height = h;
+      const ctx = c.getContext('2d');
+      ctx.drawImage(modalImg, 0, 0, w, h);
+      const pngUrl = c.toDataURL('image/png');
+      const a = document.createElement('a');
+      a.href = pngUrl;
+      a.download = `${(personLocale(cId).name || cId).replace(/\s+/g, '_')}_${emo}.png`;
+      a.click();
+    } catch {
+      const fallbackPng = await buildCanvasExpressionPng(cId, emo);
+      const a = document.createElement('a');
+      a.href = fallbackPng;
+      a.download = `${(personLocale(cId).name || cId).replace(/\s+/g, '_')}_${emo}.png`;
+      a.click();
+    }
+  }
+
   if (id === 'submitEmailAuthBtn') {
     const errBox = $('#authErrorBox');
     errBox.classList.add('hidden');
@@ -3476,7 +3861,7 @@ $('#modalContent').addEventListener('click', async (e) => {
         tempCfg
       );
       box.className = 'ai-test-box ok';
-      box.textContent = `${t('aiTestSuccess')}“${sample}”`;
+      box.textContent = `${t('aiTestSuccess')}“${typeof sample === 'object' ? sample.text : sample}”`;
     } catch (err) {
       box.className = 'ai-test-box err';
       box.textContent = `${t('aiTestFail')}${err.message || err}`;
@@ -3572,5 +3957,5 @@ consumeOAuthCallbackAndInit();
 
 })();
 </script>
-<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a62250fd5a4c3ef7',t:'MTc5NTk2MjY5MA=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a62250fd5a4c3ef7',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a62283659dbe3ef7',t:'MTc5NTk2NDc1NA=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a62283659dbe3ef7',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
 </html>
