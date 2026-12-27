@@ -3223,11 +3223,13 @@ async function callAIProvider(messagesPayload, systemPrompt, tempSettings = sett
       const parts = [];
       if (m.text) parts.push({ text: m.replyTo ? `[Replying to "${m.replyTo}"]\n${m.text}` : m.text });
       else if (m.sticker) parts.push({ text: '[Sent a celebratory Hooray sticker]' });
+      // "expr:..." is the character's expression picture, not a photo
+      const isExprImg = typeof m.image === 'string' && m.image.startsWith('expr:');
       const imgSrc = m._transientDataUrl || m.image;
       if (imgSrc && imgSrc.startsWith('data:')) {
         const match = imgSrc.match(/^data:(image\/[a-zA-Z0-9.+-]+);base64,(.+)$/);
         if (match) parts.push({ inlineData: { mimeType: match[1], data: match[2] } });
-      } else if (m.image) {
+      } else if (m.image && !isExprImg) {
         parts.push({ text: '[Sent a photo]' });
       }
       if (!parts.length) parts.push({ text: '...' });
