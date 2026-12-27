@@ -46,7 +46,6 @@ Catatan: aplikasi di komputermu tetap memakai server yang sama dengan aplikasi o
 | File | Isi |
 | --- | --- |
 | `index.html` | Seluruh aplikasi: tampilan (HTML dan CSS) dan logika (JavaScript) |
-| `docs_/index.html` | Versi lama aplikasi, dari sebelum ada login akun |
 
 ## Bagian server
 
