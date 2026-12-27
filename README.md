@@ -46,10 +46,12 @@ Catatan: aplikasi di komputermu tetap memakai server yang sama dengan aplikasi o
 | File | Isi |
 | --- | --- |
 | `index.html` | Seluruh aplikasi: tampilan (HTML dan CSS) dan logika (JavaScript) |
+| `supabase/migrations/` | Tabel, aturan akses, dan fungsi database (SQL) |
+| `supabase/functions/momotalk-ai/` | Fungsi server yang meminta balasan ke AI (TypeScript) |
 
 ## Bagian server
 
-Server aplikasi ini memakai [Supabase](https://supabase.com). **Kodenya belum ada di repositori ini.** Daftar berikut diambil dari panggilan di `index.html`:
+Server aplikasi ini memakai [Supabase](https://supabase.com). Kodenya ada di folder `supabase/`:
 
 | Bagian | Nama | Kegunaan |
 | --- | --- | --- |
@@ -61,7 +63,20 @@ Server aplikasi ini memakai [Supabase](https://supabase.com). **Kodenya belum ad
 | Fungsi database | `momotalk_auth_delete_character` | Menghapus karakter |
 | Storage bucket | `momotalk-media` | Menyimpan foto dari pengguna yang masuk |
 
+Setiap pengguna hanya bisa membaca dan mengubah datanya sendiri. Foto bisa dilihat siapa saja yang punya tautannya.
+
+### Pengaturan di Supabase
+
+Bagian ini tidak ikut tersimpan di repositori, jadi harus diatur di dashboard Supabase:
+
+- **Edge Functions > Secrets:** isi `AI_API_KEY` dengan kunci dari [Google AI Studio](https://aistudio.google.com/apikey). Tanpa kunci ini, AI bawaan tidak bisa menjawab.
+- **Authentication > Sign In / Providers > Email:** matikan **Confirm email**, atau pasang layanan email (SMTP) sendiri. Email bawaan Supabase hanya terkirim ke anggota timmu.
+- **Authentication > Sign In / Providers > Google:** aktifkan dan isi Client ID serta Client Secret dari Google Cloud.
+- **Authentication > URL Configuration:** isi Site URL dengan alamat aplikasi.
+
+AI bawaan dibatasi per jam (50 balasan untuk tamu, 150 untuk pengguna yang masuk) dan 1.000 balasan per hari untuk semua pengguna. Batas harian bisa diubah lewat secret `AI_DAILY_LIMIT`.
+
 ## Keamanan kunci
 
-- Jangan pernah menyimpan API key AI atau kunci `service_role` Supabase di repositori ini. Simpan di menu Secrets pada Supabase.
-- Kunci `anon` Supabase di `index.html` memang dibuat untuk dipakai di browser. Kunci itu hanya aman jika aturan akses database (RLS) dan fungsi databasenya sudah benar.
+- Jangan pernah menyimpan API key AI atau kunci rahasia Supabase (`sb_secret_...` atau `service_role`) di repositori ini. Simpan di menu Secrets pada Supabase.
+- Kunci `sb_publishable_...` Supabase di `index.html` memang dibuat untuk dipakai di browser. Kunci itu hanya aman jika aturan akses database (RLS) dan fungsi databasenya sudah benar.

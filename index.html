@@ -1004,8 +1004,8 @@ const $ = (sel) => document.querySelector(sel);
 const $$ = (sel) => [...document.querySelectorAll(sel)];
 const icons = (name) => `<svg><use href="#i-${name}"/></svg>`;
 
-const DEFAULT_SUPABASE_URL = 'https://iuahrxnbkeriemxzixse.supabase.co';
-const DEFAULT_SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Iml1YWhyeG5ia2VyaWVteHppeHNlIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTUzNzEzOTQsImV4cCI6MjExMDk0NzM5NH0.9pT0KbmhpMVqZG6_U1vCM112T66aop3KboVQ4nYn4ic';
+const DEFAULT_SUPABASE_URL = 'https://fnkkuqyzvbwwtsmdbket.supabase.co';
+const DEFAULT_SUPABASE_ANON_KEY = 'sb_publishable_U8XP4ccHSRoGkwnUhA7SCA_C-mxJRIR';
 const DEFAULT_GOOGLE_CLIENT_ID = '666512592245-qh3ufmbmbf1dsuhq05hn8qhlcu0er5hv.apps.googleusercontent.com';
 const GUEST_CHAT_LIMIT = 50;
 const AUTH_CHAT_LIMIT = 150;
@@ -3180,8 +3180,6 @@ async function callBuiltInCloudAI(messagesPayload, systemPrompt, accentLock = ''
   };
   if (authSession?.access_token) {
     headers['Authorization'] = `Bearer ${authSession.access_token}`;
-  } else {
-    headers['Authorization'] = `Bearer ${DEFAULT_SUPABASE_ANON_KEY}`;
   }
 
   const res = await fetch(`${DEFAULT_SUPABASE_URL}/functions/v1/momotalk-ai`, {
