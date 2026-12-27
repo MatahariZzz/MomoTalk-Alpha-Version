@@ -1,0 +1,5 @@
+project_id = "fnkkuqyzvbwwtsmdbket"
+
+[functions.momotalk-ai]
+# Fungsi ini memeriksa kunci dan login sendiri, karena tamu tidak punya token login.
+verify_jwt = false
