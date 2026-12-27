@@ -1136,6 +1136,10 @@ const translations = {
     passwordLabel: 'Kata Sandi (min. 6 karakter)',
     emailAuthBtn: 'Masuk / Daftar Otomatis',
     loggingInToast: 'Sedang memproses login...',
+    checkEmailMsg: 'Akun berhasil didaftarkan! Cek email kamu (termasuk folder spam), klik link konfirmasinya, lalu masuk lagi di sini.',
+    emailNotConfirmedMsg: 'Email ini belum dikonfirmasi. Cari email konfirmasi di kotak masuk atau folder spam, lalu klik link-nya. Untuk minta email baru, tunggu sebentar lalu coba masuk lagi.',
+    emailResentMsg: 'Email ini belum dikonfirmasi. Kami baru saja mengirim ulang email konfirmasi. Cek kotak masuk atau folder spam, lalu klik link-nya.',
+    wrongPasswordMsg: 'Kata sandi salah untuk email yang sudah terdaftar.',
     loginSuccessToast: 'Berhasil masuk! Riwayat chat kini tersimpan permanen (kuota 150 chat/persona).',
     logoutBtn: 'Keluar Akun (Logout)',
     loggedOutToast: 'Berhasil keluar akun. Kembali ke Mode Tamu.',
@@ -1260,6 +1264,10 @@ const translations = {
     passwordLabel: 'Password (min. 6 characters)',
     emailAuthBtn: 'Sign In / Auto-Register',
     loggingInToast: 'Signing in...',
+    checkEmailMsg: 'Account registered! Check your email (including the spam folder), click the confirmation link, then sign in here again.',
+    emailNotConfirmedMsg: 'This email is not confirmed yet. Find the confirmation email in your inbox or spam folder and click the link. To get a new email, wait a moment and try signing in again.',
+    emailResentMsg: 'This email is not confirmed yet. We just sent the confirmation email again. Check your inbox or spam folder and click the link.',
+    wrongPasswordMsg: 'Incorrect password for existing email.',
     loginSuccessToast: 'Signed in! Your chat history is now saved permanently (150 chats/persona).',
     logoutBtn: 'Sign Out (Logout)',
     loggedOutToast: 'Signed out. Returned to Guest Mode.',
@@ -2365,6 +2373,7 @@ async function startGoogleOAuth() {
   location.href = `${base}/auth/v1/authorize?provider=google&redirect_to=${encodeURIComponent(cleanRedirect)}`;
 }
 
+// Returns '' when the user is signed in, or a message to show when they must confirm their email first.
 async function signInOrSignUpWithEmail(email, password) {
   email = (email || '').trim();
   password = password || '';
@@ -2387,7 +2396,9 @@ async function signInOrSignUpWithEmail(email, password) {
   if (!res.ok) {
     const loginErr = await res.json().catch(() => ({}));
     const msg = (loginErr.msg || loginErr.error_description || loginErr.message || '').toLowerCase();
-    // Auto-register if account doesn't exist yet
+    const notConfirmed = loginErr.error_code === 'email_not_confirmed' || msg.includes('not confirmed');
+    // Auto-register if account doesn't exist yet. If the email is still unconfirmed,
+    // signing up again makes Supabase resend the confirmation email.
     if (msg.includes('invalid') || res.status === 400) {
       const signRes = await fetch(`${base}/auth/v1/signup`, {
         method: 'POST',
@@ -2400,6 +2411,10 @@ async function signInOrSignUpWithEmail(email, password) {
       });
       const signData = await signRes.json().catch(() => ({}));
       if (!signRes.ok) {
+        // Email confirmation OFF: Supabase says directly that the email is taken, so the password was wrong.
+        if (signData.error_code === 'user_already_exists') throw new Error(t('wrongPasswordMsg'));
+        // The confirmation email was sent moments ago, so Supabase refuses to send another one yet.
+        if (notConfirmed && signRes.status === 429) return t('emailNotConfirmedMsg');
         throw new Error(signData.msg || signData.error_description || signData.message || 'Auth error');
       }
       if (signData.access_token) {
@@ -2410,9 +2425,14 @@ async function signInOrSignUpWithEmail(email, password) {
           user: signData.user
         });
         await syncAccountCloud(false);
-        return;
+        return '';
       }
-      throw new Error(language === 'en' ? 'Incorrect password for existing email.' : 'Kata sandi salah untuk email yang sudah terdaftar.');
+      // Email confirmation ON: there is no access_token yet. Supabase returns an empty
+      // "identities" list when the email already belongs to a confirmed account.
+      const signUser = signData.user || signData;
+      if (!signUser.id) throw new Error('Auth error');
+      if (signUser.identities?.length === 0) throw new Error(t('wrongPasswordMsg'));
+      return t(notConfirmed ? 'emailResentMsg' : 'checkEmailMsg');
     }
     throw new Error(loginErr.msg || loginErr.error_description || 'Login failed');
   }
@@ -2425,6 +2445,7 @@ async function signInOrSignUpWithEmail(email, password) {
     user: data.user
   });
   await syncAccountCloud(false);
+  return '';
 }
 
 async function logoutAccount() {
@@ -4122,13 +4143,18 @@ $('#modalContent').addEventListener('click', async (e) => {
     e.target.disabled = true;
     toast(t('loggingInToast'));
     try {
-      await signInOrSignUpWithEmail($('#authEmailInput').value, $('#authPassInput').value);
+      const confirmMsg = await signInOrSignUpWithEmail($('#authEmailInput').value, $('#authPassInput').value);
+      if (confirmMsg) {
+        errBox.textContent = confirmMsg;
+        errBox.className = 'ai-test-box ok';
+        return;
+      }
       updateStatusIndicators();
       closeModal();
       toast(t('loginSuccessToast'));
     } catch (err) {
       errBox.textContent = err.message || String(err);
-      errBox.classList.remove('hidden');
+      errBox.className = 'ai-test-box err';
     } finally {
       e.target.disabled = false;
     }
