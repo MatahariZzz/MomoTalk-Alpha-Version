@@ -1696,6 +1696,14 @@ function saveCooldownMap() {
   try { localStorage.setItem('momotalk-cooldowns-v1', JSON.stringify(cooldownMap)); } catch {}
 }
 
+// Replies the user replaced with the regenerate button, per account: { userId: [messageId, ...] }.
+// The cloud copy is kept, and sync skips these ids so the old reply does not come back.
+let replacedReplies = loadJSON('momotalk-replaced-replies-v1', {});
+
+function saveReplacedReplies() {
+  try { localStorage.setItem('momotalk-replaced-replies-v1', JSON.stringify(replacedReplies)); } catch {}
+}
+
 function getCooldownKey(charId = current) {
   const scope = isLoggedIn() ? `u:${authSession.user.id}` : 'guest';
   return `${scope}:${charId}`;
@@ -2197,8 +2205,10 @@ async function syncAccountCloud(showFeedback = false) {
 
     const remoteByChar = {};
     const remoteMsgIds = new Set();
+    const replacedIds = new Set(replacedReplies[authSession.user.id] || []);
     (data.messages || []).forEach((m) => {
       remoteMsgIds.add(m.id);
+      if (replacedIds.has(m.id)) return;
       const parsedTs = Number(m.ts) || (m.createdAt ? Date.parse(m.createdAt) : 0) || 0;
       (remoteByChar[m.characterId] ??= []).push({
         id: m.id,
@@ -3482,14 +3492,13 @@ async function regenerateLastReply() {
     return;
   }
   if (list[list.length - 1].role === 'assistant') {
-    list.pop();
-    persistState();
-    if (isLoggedIn()) {
-      await sbAuthRpc('momotalk_auth_clear_messages', { p_char_id: current }).catch(() => {});
-      for (const m of list) {
-        sbAuthRpc('momotalk_auth_add_message', { p_msg: Object.assign({ characterId: current }, m) }).catch(() => {});
-      }
+    const oldReply = list.pop();
+    // Never clear and re-upload the cloud history here: a dropped connection would lose part of it.
+    if (isLoggedIn() && oldReply.id) {
+      (replacedReplies[authSession.user.id] ??= []).push(oldReply.id);
+      saveReplacedReplies();
     }
+    persistState();
     renderConversation();
   }
   generateCharacterResponse(current);
